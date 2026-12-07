@@ -26,7 +26,9 @@ Supabase Storage, Google OAuth thật, sửa cấu hình trực tiếp trên UI.
 
 ### Đọc hóa đơn để tạo QR (07/12/2026)
 
-Trang **Tạo QR** nhận PDF, JPG, PNG, WebP. PDF có lớp chữ vẫn được đọc tại app,
+Trang **Tạo QR** nhận PDF, JPG, PNG, WebP. Có thể **Ctrl+V** (Mac: **⌘V**) dán ảnh
+từ clipboard ở bất kỳ đâu trên trang; ảnh dán dùng chung uploader và luồng AI,
+không ảnh hưởng thao tác dán văn bản. PDF có lớp chữ vẫn được đọc tại app,
 không gọi AI. Với ảnh/PDF scan hoặc PDF thiếu thông tin, bấm **Đọc hóa đơn bằng AI**;
 app gửi ảnh qua Xkiro, điền số tiền và gợi ý tài khoản từ `vietqr.seller_account_map`
 trong `config/settings.yaml`. AI không được cung cấp tài khoản ngân hàng cho QR.
@@ -56,6 +58,11 @@ Không cần thêm database/env Google hay Supabase cho tính năng này. Không
 `AUTH_MODE=google` chỉ để bật AI (OIDC thật chưa triển khai). Không commit API key.
 Chạy local: đặt `$env:XKIRO_API_KEY` trong PowerShell trước khi chạy app;
 app không tự nạp `.env`.
+
+Dán ảnh dùng component v2 của Streamlit (yêu cầu Streamlit ≥ 1.60), không thêm
+thư viện clipboard. Kiểm tra: `node --test tests/test_invoice_paste.mjs`;
+đã thử Ctrl+V bằng clipboard thật trên Chromium: ảnh vào uploader, hiện nút đọc AI,
+dán văn bản vào nội dung chuyển khoản vẫn đúng. Không cần thêm env cho clipboard.
 
 **Kiểm tra model trực tiếp qua Xkiro ngày 07/12/2026:** dùng hai ảnh hóa đơn
 **tạo để kiểm thử**, một VC EXPRESS tổng 4.850.064đ và một SHC tổng 11.094.062,4đ

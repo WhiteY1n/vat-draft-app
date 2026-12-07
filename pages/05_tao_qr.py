@@ -17,6 +17,7 @@ from src.vietqr import (
     parse_amount_input,
 )
 from ui import apply_global_styles, render_feature_top_bar, render_section_header
+from ui.invoice_paste import invoice_paste
 
 # Mã ngân hàng VietQR phổ biến, chỉ để gợi ý khi nhập tài khoản thủ công
 # (danh sách đầy đủ: https://api.vietqr.io/v2/banks).
@@ -74,6 +75,7 @@ with st.container(border=True):
         key="qr_invoice_upload",
         label_visibility="collapsed",
     )
+    invoice_paste(key="qr_invoice_paste", height="content")
 
     if uploaded_invoice is not None:
         if st.session_state.get("_qr_invoice_file_id") != uploaded_invoice.file_id:
