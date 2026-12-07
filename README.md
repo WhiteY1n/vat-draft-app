@@ -24,6 +24,64 @@ copy lại trong README này).
 **Chưa làm (Milestone 5, chủ động chưa bắt đầu theo đúng CLAUDE.md):**
 Supabase Storage, Google OAuth thật, sửa cấu hình trực tiếp trên UI.
 
+### Đọc hóa đơn để tạo QR (07/12/2026)
+
+Trang **Tạo QR** nhận PDF, JPG, PNG, WebP. PDF có lớp chữ vẫn được đọc tại app,
+không gọi AI. Với ảnh/PDF scan hoặc PDF thiếu thông tin, bấm **Đọc hóa đơn bằng AI**;
+app gửi ảnh qua Xkiro, điền số tiền và gợi ý tài khoản từ `vietqr.seller_account_map`
+trong `config/settings.yaml`. AI không được cung cấp tài khoản ngân hàng cho QR.
+Đối chiếu, sửa số tiền nếu cần, đánh dấu đã kiểm tra rồi bấm **Tạo mã QR**.
+File mới xóa số tiền và lựa chọn tài khoản của hóa đơn trước; rerun cùng file giữ
+các chỉnh sửa. Nếu AI lỗi/thiếu key, vẫn nhập QR thủ công được.
+
+Giới hạn AI: file tối đa 20 MB; ảnh tối đa 32 triệu điểm ảnh, thu cạnh dài về
+2000px; PDF tối đa 30 trang, chỉ gửi trang đầu và trang cuối như TKS. Có cảnh báo
+nếu tổng thanh toán lệch tiền hàng + thuế quá 2đ. AI vẫn có thể đọc sai ảnh mờ;
+app không tự chuyển tiền. File hóa đơn không được ghi xuống ổ đĩa server.
+
+**Render → service của app → Environment:**
+
+| Biến | Giá trị | Cần thêm? |
+| --- | --- | --- |
+| `XKIRO_API_KEY` | API key Xkiro của bạn (có thể dùng key của TKS) | Bắt buộc để bật AI |
+| `XKIRO_BASE_URL` | `https://api.xkiro.com/v1` | Tùy chọn, đã là mặc định |
+| `INVOICE_VISION_MODEL` | `qwen/qwen3.8-omni-flash:free` | Tùy chọn, đã là mặc định |
+| `INVOICE_VISION_FALLBACK_MODEL` | `qwen/qwen3.8-max:free` | Tùy chọn, đã là mặc định |
+
+Cài dependency từ `requirements.txt` khi build bản mới (`Pillow`, `pypdfium2`
+được khai báo trực tiếp). Deploy code mới và chọn **Save, rebuild, and deploy**
+khi thêm env để bản mới có cả dependency và cấu hình. Xem
+[hướng dẫn Render](https://render.com/docs/configure-environment-variables).
+Không cần thêm database/env Google hay Supabase cho tính năng này. Không đặt
+`AUTH_MODE=google` chỉ để bật AI (OIDC thật chưa triển khai). Không commit API key.
+Chạy local: đặt `$env:XKIRO_API_KEY` trong PowerShell trước khi chạy app;
+app không tự nạp `.env`.
+
+**Kiểm tra model trực tiếp qua Xkiro ngày 07/12/2026:** dùng hai ảnh hóa đơn
+**tạo để kiểm thử**, một VC EXPRESS tổng 4.850.064đ và một SHC tổng 11.094.062,4đ
+có tên người mua khác bên bán. Đây chưa phải đánh giá trên ảnh chụp hóa đơn thật.
+
+| Model | Kết quả 2 ảnh | Thời gian mỗi ảnh |
+| --- | --- | --- |
+| `qwen/qwen3.8-omni-flash:free` | Đúng bên bán và cả 3 dòng tiền 2/2 | 8–11 giây |
+| `qwen/qwen3.8-max:free` | Đúng bên bán và cả 3 dòng tiền 2/2 | 8–10 giây |
+| `qwen/qwen3.7-plus:free` | Đúng bên bán và cả 3 dòng tiền 2/2 | 7–8 giây |
+| `sensenova/sensenova-6.8-flash-lite` | Đúng bên bán và cả 3 dòng tiền 2/2 | 8–9 giây |
+| `cohere/command-a-vision` | Đúng tiền 2/2; đọc sai dấu “PHẦN” thành “PHẨN” | 4–5 giây |
+| `subquadratic/subq-savant-1.4:free` | Đúng ảnh đầu; ảnh thứ hai timeout | 6 giây / quá 45 giây |
+| `mistralai/mistral-large-2512` | HTTP 404, model đã bị gỡ | — |
+| `mistralai/mistral-medium-3.5` | HTTP 404, model đã bị gỡ | — |
+
+Đã gọi client thật của app với ảnh SHC, kiểm tra số tiền lẻ đồng và gợi ý tài
+khoản trong cấu hình. Test tự động: `pytest tests/test_invoice_vision.py
+tests/test_invoice_pdf_reader.py tests/test_vietqr.py` (47 test), gồm timeout,
+404/429, JSON lỗi, key sai/thiếu, số tiền bất hợp lệ, PDF scan và luồng UI từ ảnh
+đến QR; không gọi mạng trong unit test. Chưa deploy hay thay env trên Render.
+Toàn bộ repo: 136 test qua, 2 test cũ lỗi về cột hiển thị
+(`test_display_rows_keep_business_columns`, `test_check_result_rows_match_business_table_columns`);
+đã xác nhận cả hai cũng lỗi trên bản gốc `HEAD`. Khi chạy trên máy này cần dùng
+`--basetemp=tmp/<thu-muc-moi>` (tạo thư mục `tmp` trước) do thư mục temp mặc định bị từ chối quyền.
+
 ## 2. File đầu vào đã nhận được trong phiên làm việc này
 
 - ✅ `Tối ưu nháp VAT.xlsx` — đã đọc và dùng làm dữ liệu mẫu (`data/sample/Toi_uu_nhap_VAT_mau.xlsx`).
